@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SmartBite: lunch in Bengaluru</title>
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#f2f7f1;--card:#fff;--ink:#14291d;--mute:#4e6356;--go:#17643a;--on:#fff;--hi:#ffd45c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a13;--card:#19281e;--ink:#eaf4ec;--mute:#a9bfb0;--go:#7bd69b;--on:#0f1a13;--hi:#806416}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a13;--card:#19281e;--ink:#eaf4ec;--mute:#a9bfb0;--go:#7bd69b;--on:#0f1a13;--hi:#806416}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:20px 16px 48px}h1{font-size:2rem;line-height:1.15;margin:0 0 4px}p{margin:4px 0;color:var(--mute)}
+label{display:block;margin-top:14px;font-weight:600}input,select{width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--mute);background:var(--card);color:var(--ink)}input[type=range]{padding:0;accent-color:var(--go)}
+button{font:inherit;font-weight:600;padding:8px 16px;border-radius:99px;border:2px solid var(--go);background:none;color:var(--go);cursor:pointer}button[aria-pressed=true]{background:var(--go);color:var(--on)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 8px}
+article{background:var(--card);border-radius:14px;padding:14px;margin-top:10px;display:flex;justify-content:space-between;gap:12px;align-items:center}h3{margin:0;font-size:1.05rem}
+#msg{background:var(--hi);color:var(--ink);padding:10px 14px;border-radius:10px;margin-top:12px}#msg:empty{display:none}
+</style></head><body><main>
+<h1>What’s for lunch?</h1><p>SmartBite, Bengaluru. Demo with sample restaurants and prices.</p>
+<label>Budget per person: ₹<span id="bv">250</span><input id="budget" type="range" min="100" max="400" step="10" value="250"></label>
+<label>I’m craving<select id="taste"><option value="">Anything</option><option value="south">South Indian</option><option value="north">North Indian</option><option value="bowl">Rice bowls</option></select></label>
+<label>My diet<select id="diet"><option value="">No restriction</option><option value="veg">Vegetarian</option></select></label>
+<label>GroupBite: friends eating with me<select id="group"><option value="">Just me</option><option value="veg">Includes a vegetarian</option><option value="south">Friend wants South Indian</option><option value="north">Friend wants North Indian</option></select></label>
+<nav><button data-v="match" aria-pressed="true">Meal matches</button><button data-v="combo" aria-pressed="false">Smart combos</button><button data-v="waste" aria-pressed="false">WasteLess</button></nav>
+<div id="msg" role="status"></div><div id="list"></div>
+</main><script>
+// name, place, price, tags
+const M=[["Masala dosa and filter coffee","Dosa Lane",140,"south veg"],["Mini meals thali","Anna’s Table",180,"south veg"],["Chicken ghee roast rice","Coast Cart",260,"south"],["Rajma chawal","Punjab Tiffin",170,"north veg"],["Butter chicken bowl","Roti Yard",280,"north bowl"],["Paneer tikka rice bowl","Bowl Theory",230,"north bowl veg"],["Egg fried rice bowl","Wok Stop",190,"bowl"]];
+const C=[["Idli, vada and buttermilk","Dosa Lane",150,"south veg"],["Two rotis, dal and lassi","Punjab Tiffin",190,"north veg"],["Chicken rice bowl and lime soda","Wok Stop",240,"bowl"]];
+const W=[["Surplus veg thali, was ₹180","Anna’s Table",99,"south veg"],["Surplus paneer bowl, was ₹230","Bowl Theory",129,"north bowl veg"]];
+let view="match",liked={};
+try{liked=JSON.parse(localStorage.getItem("sb"))||{}}catch(e){}
+const $=id=>document.getElementById(id);
+function draw(){
+ $("bv").textContent=$("budget").value;
+ const need=[$("diet").value,$("group").value].filter(Boolean),t=$("taste").value;
+ const score=m=>(t&&m[3].includes(t)?10:0)+m[3].split(" ").reduce((s,k)=>s+(liked[k]||0),0);
+ const out={match:M,combo:C,waste:W}[view].filter(m=>m[2]<=+$("budget").value&&need.every(n=>m[3].includes(n))).sort((a,b)=>score(b)-score(a)||a[2]-b[2]).slice(0,4);
+ $("list").innerHTML=out.length?"":"<p>No meals fit these choices. Raise the budget or change a filter.</p>";
+ out.forEach(m=>{
+  const why=t&&m[3].includes(t)?"Matches your craving":m[3].split(" ").some(k=>liked[k])?"Like your past picks":"Fits your budget";
+  const a=document.createElement("article");
+  a.innerHTML=`<div><h3>${m[0]}</h3><p>${m[1]}, ₹${m[2]}. ${why}.</p></div><button>Choose</button>`;
+  a.querySelector("button").onclick=()=>{m[3].split(" ").forEach(k=>liked[k]=(liked[k]||0)+1);try{localStorage.setItem("sb",JSON.stringify(liked))}catch(e){}draw();$("msg").textContent=`Chosen: ${m[0]}. SmartBite will remember your taste. This demo places no real order.`};
+  $("list").append(a)});
+}
+document.querySelectorAll("select,input").forEach(e=>e.oninput=()=>{$("msg").textContent="";draw()});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("msg").textContent="";draw()});
+draw();
+</script></body></html>
